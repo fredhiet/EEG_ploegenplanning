@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Werfplanning – EEG</title>
+<style>
+:root{
+  --eeg-geel:#FAB900; --eeg-indigo:#003C6E; --eeg-zee:#0087CD;
+  --grijs-0:#FAFBFC; --grijs-1:#F3F5F7; --grijs-2:#E4E8ED; --grijs-3:#C3CAD3; --grijs-4:#6B7785;
+  --rood:#C62828;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Segoe UI",Arial,Helvetica,sans-serif;color:var(--eeg-indigo);font-size:13px;display:flex;flex-direction:column;background:#fff}
+button,input,select,textarea{font:inherit;color:inherit}
+
+/* ---------- Kop ---------- */
+.kop{display:flex;align-items:center;gap:18px;padding:10px 18px 8px;border-bottom:1px solid var(--grijs-2)}
+.logo-slot{width:150px;height:42px;border:1px dashed var(--grijs-3);border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--grijs-4);font-size:11px;letter-spacing:.08em;flex:none}
+.titel{font-size:20px;font-weight:300;letter-spacing:.14em;text-transform:uppercase;color:var(--eeg-indigo);white-space:nowrap}
+.titel b{display:inline-block;width:6px;height:20px;background:var(--eeg-geel);vertical-align:-3px;margin-right:10px}
+.veld{display:flex;flex-direction:column;gap:2px}
+.veld label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--grijs-4)}
+.veld input{border:1px solid var(--grijs-3);border-radius:4px;padding:5px 8px;background:#fff;min-width:0}
+.veld input:focus,.modal input:focus,.modal select:focus,.modal textarea:focus{outline:2px solid var(--eeg-zee);outline-offset:-1px;border-color:var(--eeg-zee)}
+#werfNaam{width:240px;font-weight:600}
+.spacer{flex:1}
+.bewaarstatus{font-size:11px;color:var(--grijs-4);text-align:right;line-height:1.4}
+.bewaarstatus .bestand{color:var(--eeg-zee)}
+.bewaarstatus .wijz{color:#9a7300}
+
+.balk{display:flex;align-items:center;gap:6px;padding:7px 18px;border-bottom:2px solid var(--eeg-zee);flex-wrap:wrap;background:var(--grijs-0)}
+.btn{border:1px solid var(--grijs-3);background:#fff;border-radius:4px;padding:5px 10px;cursor:pointer;white-space:nowrap;color:var(--eeg-indigo)}
+.btn:hover{border-color:var(--eeg-zee);color:var(--eeg-zee)}
+.btn.prim{background:var(--eeg-zee);border-color:var(--eeg-zee);color:#fff}
+.btn.prim:hover{background:#0075b3;color:#fff}
+.btn.accent{border-color:var(--eeg-geel);box-shadow:inset 0 -3px 0 var(--eeg-geel)}
+.btn.gevaar{color:var(--rood);border-color:#e3b3b3}
+.btn:disabled{opacity:.45;cursor:default}
+.scheid{width:1px;height:22px;background:var(--grijs-3);margin:0 6px}
+.seg{display:inline-flex;border:1px solid var(--grijs-3);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:5px 12px;cursor:pointer;color:var(--eeg-indigo)}
+.seg button+button{border-left:1px solid var(--grijs-3)}
+.seg button.aan{background:var(--eeg-indigo);color:#fff}
+.chk{display:inline-flex;align-items:center;gap:5px;cursor:pointer;padding:0 4px;color:var(--eeg-indigo)}
+.chk input{accent-color:var(--eeg-zee)}
+
+/* ---------- Gantt ---------- */
+#gantt{flex:1;overflow:auto;position:relative;background:#fff}
+.inner{position:relative}
+.ghead{display:flex;position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--grijs-3)}
+.corner{position:sticky;left:0;z-index:21;background:#fff;border-right:1px solid var(--grijs-3);display:flex;align-items:flex-end;padding:0 12px 6px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--grijs-4);flex:none}
+.schaal{position:relative;flex:none}
+.hrow{position:absolute;left:0;right:0}
+.hc{position:absolute;top:0;bottom:0;border-left:1px solid var(--grijs-2);padding:0 5px;overflow:hidden;white-space:nowrap;font-size:11px;display:flex;align-items:center}
+.h-maand .hc{font-weight:600;text-transform:capitalize;color:var(--eeg-indigo);border-left-color:var(--grijs-3)}
+.h-week .hc{color:var(--eeg-zee)}
+.h-dag .hc{flex-direction:column;justify-content:center;padding:0;align-items:center;font-size:10px;line-height:1.15;color:var(--eeg-indigo)}
+.h-dag .hc small{color:var(--grijs-4);font-size:9px}
+.h-dag .hc.we{background:var(--grijs-1);color:var(--grijs-4)}
+.h-dag .hc.vandaag{background:var(--eeg-geel);color:var(--eeg-indigo);font-weight:700}
+.h-dag .hc.vandaag small{color:var(--eeg-indigo)}
+.h-verlof .vl{position:absolute;top:2px;bottom:2px;background:repeating-linear-gradient(135deg,#dfe3e8 0 4px,#eef1f4 4px 8px);border-radius:2px;font-size:9px;color:var(--grijs-4);padding:0 4px;overflow:hidden;white-space:nowrap;line-height:12px}
+.h-werf .wm{position:absolute;top:0;font-size:9px;font-weight:700;color:#fff;background:var(--eeg-indigo);padding:1px 5px;border-radius:2px;white-space:nowrap;line-height:12px}
+
+.gbody{display:flex}
+.labels{position:sticky;left:0;z-index:15;background:#fff;border-right:1px solid var(--grijs-3);flex:none}
+.lab{display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;border-bottom:1px solid var(--grijs-2);position:relative;overflow:hidden}
+.lab .acties{margin-left:auto;display:flex;gap:2px;opacity:0;transition:opacity .1s}
+.lab:hover .acties{opacity:1}
+.ic{border:0;background:transparent;width:24px;height:24px;border-radius:4px;cursor:pointer;color:var(--grijs-4);font-size:14px;line-height:24px;padding:0;text-align:center}
+.ic:hover{background:var(--grijs-1);color:var(--eeg-zee)}
+.lab-mijl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--grijs-4);background:var(--grijs-0)}
+.lab-mijl .ruit{width:10px;height:10px;transform:rotate(45deg);background:var(--eeg-geel);border:1.5px solid var(--eeg-indigo);flex:none}
+.lab-groep{background:var(--grijs-1);cursor:pointer;user-select:none;font-weight:600}
+.lab-groep .caret{width:12px;color:var(--grijs-4);transition:transform .15s;display:inline-block}
+.lab-groep.dicht .caret{transform:rotate(-90deg)}
+.lab-groep .code{color:#fff;background:var(--c);color:var(--tc);padding:1px 7px;border-radius:3px;font-size:11px;letter-spacing:.05em}
+.lab-groep .naam{font-weight:400;color:var(--grijs-4);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-groep .acties{opacity:1}
+.lab-ploeg{padding-left:22px}
+.lab-ploeg::before{content:"";position:absolute;left:12px;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--c)}
+.lab-ploeg .pnr{font-weight:600;white-space:nowrap;min-width:58px}
+.lab-ploeg .pnaam{color:var(--grijs-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;min-width:0}
+.lab-ploeg .pnaam.leeg{color:var(--grijs-3);font-style:italic;opacity:0}
+.lab-ploeg:hover .pnaam.leeg{opacity:1}
+.lab-ploeg .pnaam:hover{color:var(--eeg-zee)}
+
+.tracks{position:relative;flex:none;overflow:hidden}
+.bg{position:absolute;top:0;bottom:0;pointer-events:none}
+.bg.we{background:rgba(0,60,110,.055)}
+.bg.verlof{background:repeating-linear-gradient(135deg,rgba(0,60,110,.10) 0 5px,rgba(0,60,110,.04) 5px 10px)}
+.bg.buiten{background:repeating-linear-gradient(45deg,rgba(107,119,133,.10) 0 2px,transparent 2px 9px)}
+.bg.werfgrens{width:2px;background:var(--eeg-indigo);opacity:.55}
+.bg.vandaag{width:2px;background:var(--eeg-geel);z-index:2}
+.bg.mslijn{width:0;border-left:1.5px dashed var(--eeg-geel);z-index:1}
+.row{position:absolute;left:0;right:0;border-bottom:1px solid var(--grijs-2);z-index:1}
+.row.r-groep{background:rgba(0,60,110,.035)}
+.row.r-mijl{background:rgba(250,185,0,.05)}
+.row.r-ploeg:hover{background:rgba(0,135,205,.035)}
+.mini{position:absolute;height:6px;border-radius:2px;background:var(--c);opacity:.55;z-index:2;pointer-events:none}
+
+.bar{position:absolute;height:22px;border-radius:4px;background:var(--c);color:var(--tc);font-size:12px;line-height:22px;padding:0 8px;white-space:nowrap;cursor:grab;box-shadow:0 1px 2px rgba(0,60,110,.25);user-select:none;z-index:4;touch-action:none}
+.bar.gepland{background:color-mix(in srgb,var(--c) 18%,#fff);color:var(--eeg-indigo);border:1.5px solid var(--c);line-height:19px;box-shadow:none}
+.bar.klaar{filter:saturate(.55) brightness(1.05)}
+.bar.conflict{outline:2px solid var(--rood);outline-offset:1px}
+.bar.sleept{cursor:grabbing;opacity:.85;box-shadow:0 4px 12px rgba(0,60,110,.35);z-index:10}
+.bar .lbl{display:block;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.bar .lbl.buiten{position:absolute;left:calc(100% + 6px);top:0;color:var(--eeg-indigo);overflow:visible;line-height:22px}
+.bar.gepland .lbl.buiten{line-height:19px}
+.bar .nt{font-size:10px;opacity:.8;margin-left:4px}
+.bar .hl,.bar .hr{position:absolute;top:-2px;bottom:-2px;width:8px;cursor:ew-resize;z-index:2}
+.bar .hl{left:-3px}.bar .hr{right:-3px}
+.ghost{position:absolute;height:22px;border-radius:4px;border:1.5px dashed var(--eeg-zee);background:rgba(0,135,205,.1);z-index:6;pointer-events:none}
+
+.ms{position:absolute;height:22px;z-index:6;cursor:grab;user-select:none;touch-action:none;display:flex;align-items:center}
+.ms .ruit{width:14px;height:14px;transform:rotate(45deg);background:var(--eeg-geel);border:2px solid var(--eeg-indigo);flex:none}
+.ms .mlbl{margin-left:7px;font-size:11px;font-weight:600;white-space:nowrap;background:rgba(255,255,255,.85);padding:0 3px;border-radius:2px;pointer-events:none}
+.ms.sleept{opacity:.8;cursor:grabbing}
+
+svg.deps{position:absolute;left:0;top:0;pointer-events:none;z-index:5;overflow:visible}
+svg.deps path{fill:none;stroke:var(--grijs-4);stroke-width:1.3}
+svg.deps path.fout{stroke:var(--rood);stroke-width:1.6}
+
+/* ---------- Voet ---------- */
+.voet{display:flex;align-items:center;gap:16px;padding:6px 18px;border-top:1px solid var(--grijs-2);font-size:11px;color:var(--grijs-4);flex-wrap:wrap}
+.lg{display:inline-flex;align-items:center;gap:5px}
+.lg i{display:inline-block;width:18px;height:10px;border-radius:2px}
+.voet .tip{margin-left:auto}
+
+/* ---------- Tooltip & modal ---------- */
+#tip{position:fixed;z-index:100;background:var(--eeg-indigo);color:#fff;padding:8px 10px;border-radius:5px;font-size:12px;line-height:1.45;pointer-events:none;max-width:320px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none}
+#tip b{color:var(--eeg-geel);font-weight:600}
+#tip .k{opacity:.7}
+.overlay{position:fixed;inset:0;background:rgba(0,30,60,.35);z-index:200;display:flex;align-items:flex-start;justify-content:center;padding-top:8vh}
+.modal{background:#fff;border-radius:6px;width:520px;max-width:94vw;max-height:84vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,30,60,.35);border-top:4px solid var(--eeg-zee)}
+.modal h2{margin:0;padding:14px 20px 10px;font-size:15px;font-weight:600;letter-spacing:.04em;color:var(--eeg-indigo);border-bottom:1px solid var(--grijs-2)}
+.modal .mb{padding:14px 20px;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.modal .vol{grid-column:1/-1}
+.modal .f{display:flex;flex-direction:column;gap:3px}
+.modal .f>label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--grijs-4)}
+.modal input,.modal select,.modal textarea{border:1px solid var(--grijs-3);border-radius:4px;padding:6px 8px;background:#fff;width:100%}
+.modal textarea{min-height:70px;resize:vertical}
+.modal .info{font-size:12px;color:var(--grijs-4)}
+.modal .info b{color:var(--eeg-indigo)}
+.modal .fout{color:var(--rood);font-size:12px}
+.modal .mf{display:flex;gap:8px;padding:12px 20px;border-top:1px solid var(--grijs-2);background:var(--grijs-0)}
+.modal .mf .spacer{flex:1}
+.statuskeuze{display:flex;gap:6px}
+.statuskeuze label{flex:1;border:1px solid var(--grijs-3);border-radius:4px;padding:6px;text-align:center;cursor:pointer;font-size:12px}
+.statuskeuze input{display:none}
+.statuskeuze input:checked+span{font-weight:700}
+.statuskeuze label:has(input:checked){border-color:var(--eeg-zee);background:rgba(0,135,205,.08)}
+.vglijst{border:1px solid var(--grijs-3);border-radius:4px;max-height:150px;overflow:auto;padding:4px 0}
+.vglijst label{display:flex;gap:8px;align-items:center;padding:3px 10px;font-size:12px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--eeg-indigo)}
+.vglijst label:hover{background:var(--grijs-1)}
+.vglijst input{width:auto;accent-color:var(--eeg-zee)}
+.vglijst .grp{font-size:10px;letter-spacing:.08em;color:var(--grijs-4);padding:6px 10px 2px}
+.vrij{display:grid;grid-template-columns:1fr 130px 130px 30px;gap:6px;align-items:center;margin-bottom:6px}
+.vrij.hd{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--grijs-4);margin-bottom:2px}
+#melding{position:fixed;bottom:44px;left:50%;transform:translateX(-50%);background:var(--eeg-indigo);color:#fff;padding:8px 16px;border-radius:4px;font-size:12px;z-index:300;display:none;border-left:4px solid var(--eeg-geel)}
+
+/* ---------- Afdrukken: A3 liggend ---------- */
+#printkop{display:none}
+@page{size:A3 landscape;margin:8mm}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{height:auto;display:block}
+  .kop,.balk,.voet .tip,#tip,#melding,.overlay,.lab .acties{display:none!important}
+  #printkop{display:flex;align-items:baseline;gap:20px;padding:0 0 6px;border-bottom:2px solid var(--eeg-zee);margin-bottom:4px}
+  #printkop .pt{font-size:18px;font-weight:600}
+  #printkop .pp{color:var(--grijs-4)}
+  #printkop .pd{margin-left:auto;color:var(--grijs-4);font-size:11px}
+  #gantt{overflow:visible;flex:none}
+  .ghead,.labels,.corner{position:static}
+  .voet{border-top:1px solid var(--grijs-2)}
+  .lab-ploeg .pnaam.leeg{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="kop">
+  <div class="logo-slot" title="Het EEG-logo wordt later toegevoegd">LOGO EEG</div>
+  <div class="titel"><b></b>Werfplanning</div>
+  <div class="veld"><label for="werfNaam">Werf</label><input id="werfNaam" type="text" placeholder="Naam van de werf"></div>
+  <div class="veld"><label for="werfStart">Start werf</label><input id="werfStart" type="date"></div>
+  <div class="veld"><label for="werfEinde">Einde werf</label><input id="werfEinde" type="date"></div>
+  <div class="veld"><label>Duur</label><div id="werfDuur" style="padding:6px 0;white-space:nowrap"></div></div>
+  <div class="spacer"></div>
+  <div class="bewaarstatus" id="bewaarstatus"></div>
+</header>
+
+<nav class="balk">
+  <div class="seg" id="zoom">
+    <button data-zoom="dag">Dag</button><button data-zoom="week">Week</button><button data-zoom="maand">Maand</button>
+  </div>
+  <button class="btn" id="btnVandaag">Vandaag</button>
+  <span class="scheid"></span>
+  <button class="btn prim" id="btnTaak">+ Taak</button>
+  <button class="btn accent" id="btnMijlpaal">+ Mijlpaal</button>
+  <button class="btn" id="btnVerlof">Verlof &amp; feestdagen</button>
+  <label class="chk"><input type="checkbox" id="chkDeps" checked> Afhankelijkheden</label>
+  <span class="scheid"></span>
+  <button class="btn" id="btnUndo" title="Ongedaan maken (Ctrl+Z)">↶ Ongedaan</button>
+  <span class="spacer"></span>
+  <button class="btn" id="btnNieuw">Nieuw</button>
+  <button class="btn" id="btnOpen">Openen</button>
+  <button class="btn" id="btnSave" title="Planning bewaren als .json-bestand (bv. op de netwerkschijf)">Opslaan</button>
+  <button class="btn" id="btnSaveAs">Opslaan als…</button>
+  <button class="btn" id="btnHtml" title="Kopie van deze pagina met de planning erin – één bestand om te delen">Als HTML</button>
+  <button class="btn" id="btnPrint" title="Afdrukken of bewaren als PDF – A3 liggend">PDF (A3)</button>
+</nav>
+
+<div id="printkop"><span class="pt" id="pkNaam"></span><span class="pp" id="pkPeriode"></span><span class="pd" id="pkDatum"></span></div>
+
+<main id="gantt"></main>
+
+<footer class="voet">
+  <span class="lg"><i style="background:#0087CD"></i>VEN</span>
+  <span class="lg"><i style="background:#FAB900"></i>ELEK</span>
+  <span class="lg"><i style="background:#003C6E"></i>CVSAN</span>
+  <span class="lg"><i style="background:#e3f0f8;border:1.5px solid #0087CD"></i>Gepland</span>
+  <span class="lg"><i style="background:#0087CD"></i>Bezig</span>
+  <span class="lg"><i style="background:#0087CD;filter:saturate(.55) brightness(1.05)"></i>Klaar ✓</span>
+  <span class="lg"><i style="background:rgba(0,60,110,.08)"></i>Weekend</span>
+  <span class="lg"><i style="background:repeating-linear-gradient(135deg,rgba(0,60,110,.18) 0 3px,rgba(0,60,110,.05) 3px 6px)"></i>Verlof</span>
+  <span class="lg"><i style="width:10px;height:10px;transform:rotate(45deg);background:#FAB900;border:1.5px solid #003C6E"></i>Mijlpaal</span>
+  <span class="lg"><i style="background:#fff;outline:2px solid #C62828"></i>Conflict afhankelijkheid</span>
+  <span class="tip">Dubbelklik in een rij = nieuwe taak · sleep in een lege rij = periode tekenen · sleep een balk = verplaatsen (ook naar andere ploeg) · sleep de rand = duur wijzigen · klik = details</span>
+</footer>
+
+<div id="tip"></div>
+<div id="melding"></div>
+
+<script type="application/json" id="planning-data">null</script>
+
+<script>
+"use strict";
+/* Momentopname van de lege pagina, gebruikt voor "Opslaan als HTML". */
+const TEMPLATE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+/* ================= Constanten & hulpfuncties ================= */
+const DAY = 86400000;
+const TECH = [
+  {id:'VEN',   naam:'Ventilatie',                     kleur:'#0087CD', tekst:'#ffffff'},
+  {id:'ELEK',  naam:'Elektriciteit',                  kleur:'#FAB900', tekst:'#003C6E'},
+  {id:'CVSAN', naam:'Centrale verwarming & sanitair', kleur:'#003C6E', tekst:'#ffffff'}
+];
+const techById = id => TECH.find(t => t.id === id);
+const ZOOM = {dag:32, week:12, maand:4};
+const LABEL_W = 250;
+const STATUS = {gepland:'Gepland', bezig:'Bezig', klaar:'Klaar'};
+const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const WD = ['zo','ma','di','wo','do','vr','za'];
+const TAAK_SUGGESTIES = ['Montage kanalen','Montage units','Montage roosters','Inregeling','Kabeltrekken','Wachtbuizen','Verdeelborden','Afwerking schakelmateriaal','Leidingwerk','Montage ketel / warmtepomp','Vloerverwarming','Sanitaire toestellen','Afpersen leidingen','Opstart & keuring','Nazicht / opkuis'];
+
+const d2n = s => { const [y,m,d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m-1, d) / DAY); };
+const n2d = n => new Date(n * DAY).toISOString().slice(0, 10);
+const nl  = s => s ? s.split('-').reverse().join('/') : '';
+const nlN = n => nl(n2d(n));
+const wd  = n => new Date(n * DAY).getUTCDay();
+const isWeekend = n => { const w = wd(n); return w === 0 || w === 6; };
+const vandaagN = () => { const t = new Date(); return Math.round(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / DAY); };
+let uidC = 0;
+const uid = p => p + Date.now().toString(36) + (uidC++).toString(36);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+
+function isoWeek(n){
+  const d = new Date(n * DAY); const day = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - day + 3);
+  const jan4 = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  return 1 + Math.round(((d - jan4) / DAY - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7);
+}
+function pasen(y){
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+        h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+        mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+  return Math.round(Date.UTC(y, mo-1, da) / DAY);
+}
+function feestdagen(y){
+  const p = pasen(y), f = (m,d) => n2d(Math.round(Date.UTC(y, m-1, d) / DAY));
+  return [['Nieuwjaar',f(1,1)],['Paasmaandag',n2d(p+1)],['Dag van de Arbeid',f(5,1)],['O.L.H. Hemelvaart',n2d(p+39)],
+          ['Pinkstermaandag',n2d(p+50)],['Nationale feestdag',f(7,21)],['O.L.V. Hemelvaart',f(8,15)],
+          ['Allerheiligen',f(11,1)],['Wapenstilstand',f(11,11)],['Kerstmis',f(12,25)]];
+}
+function verlofDag(n){ return S.verlof.some(v => n >= d2n(v.start) && n <= d2n(v.einde)); }
+function werkdagen(s, e){ let c = 0; for (let n = s; n <= e; n++) if (!isWeekend(n) && !verlofDag(n)) c++; return c; }
+function duurTekst(s, e){ const k = e - s + 1, w = werkdagen(s, e); return `${k} kalenderdag${k===1?'':'en'} · ${w} werkdag${w===1?'':'en'}`; }
+const ploegById = id => S.ploegen.find(p => p.id === id);
+const ploegCode = p => p ? `${p.tech} ${p.nr}` : '?';
+const ploegLabel = p => p ? ploegCode(p) + (p.naam ? ' – ' + p.naam : '') : '?';
+
+/* ================= Gegevens ================= */
+function standaardPloegen(){
+  const pl = [];
+  TECH.forEach(t => { for (let i = 1; i <= 10; i++) pl.push({id:`${t.id}-${i}`, tech:t.id, nr:i, naam:''}); });
+  return pl;
+}
+function legeData(){
+  const v = vandaagN();
+  return {versie:1, werf:{naam:'', start:n2d(v), einde:n2d(v + 180)}, ploegen:standaardPloegen(), taken:[], mijlpalen:[], verlof:[], ingeklapt:{}, opgeslagen:null};
+}
+function voorbeeldData(){
+  const d = legeData();
+  d.werf = {naam:'Voorbeeldwerf – Residentie De Linde', start:'2026-11-16', einde:'2027-05-28'};
+  d.ploegen.find(p => p.id === 'VEN-1').naam = 'Ploeg Jan';
+  d.ploegen.find(p => p.id === 'ELEK-1').naam = 'Ploeg Sofie';
+  const T = (id, ploegId, naam, start, einde, status, voorgangers = [], notitie = '') => ({id, ploegId, naam, start, einde, status, voorgangers, notitie});
+  d.taken = [
+    T('t1','VEN-1','Montage kanalen','2026-11-23','2026-12-18','bezig',[],'Blok A, verdiepingen 0 t/m 2'),
+    T('t2','VEN-1','Montage units','2027-01-11','2027-01-29','gepland',['t1']),
+    T('t3','VEN-2','Montage kanalen','2026-12-01','2027-01-22','bezig',[],'Blok B'),
+    T('t4','ELEK-1','Wachtbuizen','2026-11-16','2026-11-27','klaar'),
+    T('t5','ELEK-1','Kabeltrekken','2027-01-04','2027-02-12','gepland',['t4']),
+    T('t6','ELEK-2','Verdeelborden','2027-02-15','2027-03-05','gepland',['t5']),
+    T('t7','CVSAN-1','Leidingwerk','2026-11-30','2027-01-15','bezig'),
+    T('t8','CVSAN-2','Sanitaire toestellen','2027-03-15','2027-04-09','gepland',['t7']),
+    T('t9','VEN-1','Inregeling','2027-05-03','2027-05-14','gepland',['t2'])
+  ];
+  d.mijlpalen = [
+    {id:'m1', naam:'Winddicht', datum:'2027-01-29', notitie:''},
+    {id:'m2', naam:'Voorlopige oplevering', datum:'2027-05-28', notitie:''}
+  ];
+  d.verlof = [{id:'v1', naam:'Kerstverlof (te bevestigen)', start:'2026-12-21', einde:'2027-01-01'}];
+  return d;
+}
+function normaliseer(d){
+  d = d || {};
+  d.versie = 1;
+  d.werf = Object.assign({naam:'', start:n2d(vandaagN()), einde:n2d(vandaagN() + 180)}, d.werf || {});
+  d.ploegen = Array.isArray(d.ploegen) ? d.ploegen : standaardPloegen();
+  d.taken = (Array.isArray(d.taken) ? d.taken : []).map(t => Object.assign({naam:'', status:'gepland', notitie:'', voorgangers:[]}, t));
+  d.mijlpalen = Array.isArray(d.mijlpalen) ? d.mijlpalen : [];
+  d.verlof = Array.isArray(d.verlof) ? d.verlof : [];
+  d.ingeklapt = d.ingeklapt || {};
+  return d;
+}
+
+const STORE_KEY = 'eeg-werfplanning:' + location.pathname;
+function laad(){
+  let emb = null, loc = null;
+  try { emb = JSON.parse($('planning-data').textContent); } catch (e) {}
+  try { loc = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) {}
+  const d = (loc && (!emb || (loc.opgeslagen || '') >= (emb.opgeslagen || ''))) ? loc : emb;
+  return normaliseer(d || voorbeeldData());
+}
+
+let S = laad();
+const V = {zoom:'dag', deps:true, print:false};
+try { const z = localStorage.getItem('eeg-werfplanning:zoom'); if (ZOOM[z]) V.zoom = z; } catch (e) {}
+let laatstBewaard = null, bestandGewijzigd = false, fileHandle = null, bestandNaam = null;
+
+const undoStack = [];
+function wijzig(fn){
+  undoStack.push(JSON.stringify(S));
+  if (undoStack.length > 80) undoStack.shift();
+  fn();
+  bestandGewijzigd = true;
+  bewaar(); render();
+}
+function undo(){
+  if (!undoStack.length) return;
+  S = normaliseer(JSON.parse(undoStack.pop()));
+  bestandGewijzigd = true;
+  bewaar(); render(); meld('Laatste wijziging ongedaan gemaakt');
+}
+function bewaar(){
+  S.opgeslagen = new Date().toISOString();
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); laatstBewaard = new Date(); } catch (e) { console.warn(e); }
+  toonBewaarstatus();
+}
+function toonBewaarstatus(){
+  const t = laatstBewaard ? laatstBewaard.toLocaleTimeString('nl-BE', {hour:'2-digit', minute:'2-digit'}) : '–';
+  let html = `Automatisch bewaard in deze browser · ${t}`;
+  if (bestandNaam) html += `<br><span class="${bestandGewijzigd ? 'wijz' : 'bestand'}">Bestand: ${esc(bestandNaam)}${bestandGewijzigd ? ' · niet-opgeslagen wijzigingen' : ' · opgeslagen'}</span>`;
+  else html += `<br><span class="wijz">Nog niet als bestand opgeslagen</span>`;
+  $('bewaarstatus').innerHTML = html;
+  $('btnUndo').disabled = !undoStack.length;
+}
+function meld(txt){
+  const m = $('melding'); m.textContent = txt; m.style.display = 'block';
+  clearTimeout(meld.t); meld.t = setTimeout(() => m.style.display = 'none', 2600);
+}
+
+/* ================= Weergave ================= */
+let G = {}; // geometrie van de laatste render (voor slepen)
+
+function bereik(){
+  let s = d2n(S.werf.start), e = d2n(S.werf.einde);
+  if (e < s) [s, e] = [e, s];
+  return {t0: s - 7, t1: e + 14, ws: s, we: e};
+}
+
+function layout(){
+  const rows = []; let y = 0;
+  rows.push({type:'mijl', y, h:40}); y += 40;
+  for (const t of TECH){
+    const pl = S.ploegen.filter(p => p.tech === t.id).sort((a, b) => a.nr - b.nr);
+    rows.push({type:'groep', tech:t, y, h:32, count:pl.length}); y += 32;
+    if (S.ingeklapt[t.id]) continue;
+    for (const p of pl){
+      const taken = S.taken.filter(k => k.ploegId === p.id).sort((a, b) => d2n(a.start) - d2n(b.start));
+      const ends = [], laneOf = {};
+      for (const k of taken){
+        const s = d2n(k.start), e = d2n(k.einde);
+        let l = ends.findIndex(x => x < s);
+        if (l < 0){ l = ends.length; ends.push(e); } else ends[l] = e;
+        laneOf[k.id] = l;
+      }
+      const h = Math.max(1, ends.length) * 28 + 12;
+      rows.push({type:'ploeg', ploeg:p, tech:t, y, h, taken, laneOf}); y += h;
+    }
+  }
+  return {rows, H:y};
+}
+
+function headerHTML(t0, t1, dw, W){
+  const toonDagen = dw >= 18;
+  const hM = 22, hW = 20, hD = toonDagen ? 30 : 0, hV = 16;
+  let y = 0, html = '';
+  // maanden
+  let m = '';
+  for (let s = t0; s <= t1;){
+    const d = new Date(s * DAY), yy = d.getUTCFullYear(), mm = d.getUTCMonth();
+    const e = Math.min(Math.round(Date.UTC(yy, mm + 1, 1) / DAY) - 1, t1);
+    const w = (e - s + 1) * dw;
+    const lbl = w > 110 ? `${MAANDEN[mm]} ${yy}` : w > 44 ? `${MAANDEN[mm].slice(0,3)} '${String(yy).slice(2)}` : w > 16 ? MAANDEN[mm].slice(0,1) : '';
+    m += `<div class="hc" style="left:${(s-t0)*dw}px;width:${w}px">${lbl}</div>`;
+    s = e + 1;
+  }
+  html += `<div class="hrow h-maand" style="top:${y}px;height:${hM}px">${m}</div>`; y += hM;
+  // weken
+  let wk = '';
+  for (let s = t0; s <= t1;){
+    let e = s; while (e + 1 <= t1 && wd(e + 1) !== 1) e++;
+    const w = (e - s + 1) * dw, n = isoWeek(s);
+    const lbl = w >= 64 ? `week ${n}` : w >= 24 ? `W${n}` : w >= 13 ? n : '';
+    wk += `<div class="hc" style="left:${(s-t0)*dw}px;width:${w}px" title="Week ${n}">${lbl}</div>`;
+    s = e + 1;
+  }
+  html += `<div class="hrow h-week" style="top:${y}px;height:${hW}px">${wk}</div>`; y += hW;
+  // dagen
+  if (toonDagen){
+    const vn = vandaagN(); let dg = '';
+    for (let n = t0; n <= t1; n++){
+      const d = new Date(n * DAY);
+      dg += `<div class="hc${isWeekend(n) ? ' we' : ''}${n === vn ? ' vandaag' : ''}" style="left:${(n-t0)*dw}px;width:${dw}px">${d.getUTCDate()}<small>${WD[d.getUTCDay()]}</small></div>`;
+    }
+    html += `<div class="hrow h-dag" style="top:${y}px;height:${hD}px;border-top:1px solid var(--grijs-2)">${dg}</div>`; y += hD;
+  }
+  // verlof + werfgrenzen
+  let vl = '';
+  for (const v of S.verlof){
+    const s = Math.max(d2n(v.start), t0), e = Math.min(d2n(v.einde), t1);
+    if (e < s) continue;
+    vl += `<div class="vl" style="left:${(s-t0)*dw}px;width:${(e-s+1)*dw}px" title="${esc(v.naam)}: ${nl(v.start)} – ${nl(v.einde)}">${esc(v.naam)}</div>`;
+  }
+  const {ws, we} = bereik();
+  vl += `<div class="wm" style="left:${(ws-t0)*dw}px">START WERF</div>`;
+  vl += `<div class="wm" style="left:${(we-t0+1)*dw}px;transform:translateX(-100%)">EINDE WERF</div>`;
+  html += `<div class="hrow h-verlof h-werf" style="top:${y}px;height:${hV}px;border-top:1px solid var(--grijs-2)">${vl}</div>`; y += hV;
+  return {html, h:y};
+}
+
+function render(){
+  const {t0, t1, ws, we} = bereik();
+  const nDays = t1 - t0 + 1;
+  const L = layout();
+  let dw = ZOOM[V.zoom];
+  if (V.print){
+    const hdr = headerHTML(t0, t1, 4, 100).h;
+    const beschikbaarH = 1020, beschikbaarW = 1500;
+    const z = Math.min(1, beschikbaarH / (L.H + hdr + 40));
+    dw = Math.max(1, (beschikbaarW / z - LABEL_W) / nDays);
+    V.printZoom = z;
+  }
+  const W = nDays * dw;
+  G = {t0, t1, dw, rows:L.rows, H:L.H};
+
+  // kopvelden
+  if (document.activeElement !== $('werfNaam')) $('werfNaam').value = S.werf.naam;
+  $('werfStart').value = S.werf.start; $('werfEinde').value = S.werf.einde;
+  $('werfDuur').textContent = `${we - ws + 1} dagen · ${Math.ceil((we - ws + 1) / 7)} weken`;
+  document.title = (S.werf.naam ? S.werf.naam + ' – ' : '') + 'Werfplanning EEG';
+  $('pkNaam').textContent = S.werf.naam || 'Werfplanning';
+  $('pkPeriode').textContent = `Start werf ${nl(S.werf.start)} · Einde werf ${nl(S.werf.einde)}`;
+  $('pkDatum').textContent = 'Afgedrukt op ' + nlN(vandaagN());
+  document.querySelectorAll('#zoom button').forEach(b => b.classList.toggle('aan', b.dataset.zoom === V.zoom));
+
+  const hdr = headerHTML(t0, t1, dw, W);
+
+  // labels
+  let lab = '';
+  for (const r of L.rows){
+    if (r.type === 'mijl'){
+      lab += `<div class="lab lab-mijl" style="height:${r.h}px"><span class="ruit"></span>Mijlpalen<span class="acties"><button class="ic" data-act="ms-nieuw" title="Mijlpaal toevoegen">+</button></span></div>`;
+    } else if (r.type === 'groep'){
+      const t = r.tech, n = S.taken.filter(k => ploegById(k.ploegId)?.tech === t.id).length;
+      lab += `<div class="lab lab-groep${S.ingeklapt[t.id] ? ' dicht' : ''}" data-act="toggle" data-tech="${t.id}" style="height:${r.h}px;--c:${t.kleur};--tc:${t.tekst}">
+        <span class="caret">▾</span><span class="code">${t.id}</span><span class="naam" title="${esc(t.naam)} · ${r.count} ploegen · ${n} taken">${esc(t.naam)} (${r.count})</span>
+        <span class="acties"><button class="ic" data-act="ploeg-nieuw" data-tech="${t.id}" title="Ploeg toevoegen">+</button></span></div>`;
+    } else {
+      const p = r.ploeg;
+      lab += `<div class="lab lab-ploeg" style="height:${r.h}px;--c:${r.tech.kleur}">
+        <span class="pnr">${ploegCode(p)}</span>
+        <span class="pnaam${p.naam ? '' : ' leeg'}" data-act="ploeg-edit" data-id="${p.id}" title="Naam wijzigen">${p.naam ? esc(p.naam) : 'naam toevoegen'}</span>
+        <span class="acties"><button class="ic" data-act="taak-nieuw" data-id="${p.id}" title="Taak toevoegen">+</button><button class="ic" data-act="ploeg-edit" data-id="${p.id}" title="Ploeg bewerken">✎</button></span></div>`;
+    }
+  }
+
+  // tracks
+  const x = n => (n - t0) * dw;
+  let tr = '';
+  // buiten werfperiode
+  tr += `<div class="bg buiten" style="left:0;width:${x(ws)}px"></div><div class="bg buiten" style="left:${x(we+1)}px;width:${x(t1+1)-x(we+1)}px"></div>`;
+  for (let n = t0; n <= t1; n++) if (isWeekend(n)) tr += `<div class="bg we" style="left:${x(n)}px;width:${dw}px"></div>`;
+  for (const v of S.verlof){
+    const s = Math.max(d2n(v.start), t0), e = Math.min(d2n(v.einde), t1);
+    if (e >= s) tr += `<div class="bg verlof" style="left:${x(s)}px;width:${(e-s+1)*dw}px"></div>`;
+  }
+  tr += `<div class="bg werfgrens" style="left:${x(ws)-1}px"></div><div class="bg werfgrens" style="left:${x(we+1)-1}px"></div>`;
+  for (const m of S.mijlpalen) tr += `<div class="bg mslijn" style="left:${x(d2n(m.datum)) + dw/2}px"></div>`;
+  const vn = vandaagN();
+  if (vn >= t0 && vn <= t1) tr += `<div class="bg vandaag" style="left:${x(vn) + dw/2 - 1}px" title="Vandaag"></div>`;
+
+  L.rows.forEach((r, i) => {
+    tr += `<div class="row r-${r.type}" data-i="${i}" style="top:${r.y}px;height:${r.h}px"></div>`;
+  });
+
+  // conflicten & posities
+  const pos = {}, conflict = new Set();
+  for (const k of S.taken) for (const vid of k.voorgangers){
+    const v = S.taken.find(t => t.id === vid);
+    if (v && d2n(k.start) <= d2n(v.einde)) { conflict.add(k.id); }
+  }
+  for (const r of L.rows){
+    if (r.type === 'groep'){
+      for (const k of S.taken){
+        const p = ploegById(k.ploegId); if (!p || p.tech !== r.tech.id) continue;
+        const s = d2n(k.start), e = d2n(k.einde);
+        tr += `<div class="mini" style="--c:${r.tech.kleur};left:${x(s)}px;width:${(e-s+1)*dw}px;top:${r.y + 13}px"></div>`;
+      }
+    }
+    if (r.type === 'mijl'){
+      for (const m of S.mijlpalen){
+        tr += `<div class="ms" data-id="${m.id}" style="left:${x(d2n(m.datum)) + dw/2 - 9}px;top:${r.y + 9}px"><span class="ruit"></span><span class="mlbl">${esc(m.naam)}</span></div>`;
+      }
+    }
+    if (r.type !== 'ploeg') continue;
+    for (const k of r.taken){
+      const s = d2n(k.start), e = d2n(k.einde), w = (e - s + 1) * dw;
+      const top = r.y + 6 + r.laneOf[k.id] * 28;
+      pos[k.id] = {x1:x(s), x2:x(e+1), ym:top + 11};
+      const tekst = (k.status === 'klaar' ? '✓ ' : '') + (k.naam || 'Taak');
+      const buiten = w < tekst.length * 6.6 + 18;
+      tr += `<div class="bar ${k.status}${conflict.has(k.id) ? ' conflict' : ''}" data-id="${k.id}" style="--c:${r.tech.kleur};--tc:${r.tech.tekst};left:${x(s)}px;width:${w}px;top:${top}px">
+        <span class="hl"></span><span class="lbl${buiten ? ' buiten' : ''}">${esc(tekst)}${k.notitie ? '<span class="nt">✎</span>' : ''}</span><span class="hr"></span></div>`;
+    }
+  }
+
+  // afhankelijkheden
+  if (V.deps){
+    let paths = '';
+    for (const k of S.taken){
+      const b = pos[k.id]; if (!b) continue;
+      for (const vid of k.voorgangers){
+        const a = pos[vid]; if (!a) continue;
+        const fout = d2n(k.start) <= d2n(S.taken.find(t => t.id === vid).einde);
+        const x1 = a.x2, y1 = a.ym, x2 = b.x1, y2 = b.ym;
+        let d;
+        if (x2 >= x1 + 14) d = `M${x1} ${y1} H${x1 + 7} V${y2} H${x2 - 1}`;
+        else { const ym = y1 === y2 ? y1 + 16 : (y1 + y2) / 2; d = `M${x1} ${y1} H${x1 + 7} V${ym} H${x2 - 9} V${y2} H${x2 - 1}`; }
+        paths += `<path class="${fout ? 'fout' : ''}" d="${d}" marker-end="url(#${fout ? 'pijlR' : 'pijl'})"/>`;
+      }
+    }
+    tr += `<svg class="deps" width="${W}" height="${L.H}"><defs>
+      <marker id="pijl" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" style="fill:#6B7785;stroke:none"/></marker>
+      <marker id="pijlR" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" style="fill:#C62828;stroke:none"/></marker>
+      </defs>${paths}</svg>`;
+  }
+
+  // rasterlijnen
+  const maOff = ((1 - wd(t0) + 7) % 7) * dw;
+  const raster = dw >= 18
+    ? `background-image:linear-gradient(to right,#d5dbe2 1px,transparent 1px),linear-gradient(to right,#eef1f4 1px,transparent 1px);background-size:${7*dw}px 100%,${dw}px 100%;background-position:${maOff}px 0,0 0`
+    : `background-image:linear-gradient(to right,#e4e8ed 1px,transparent 1px);background-size:${7*dw}px 100%;background-position:${maOff}px 0`;
+
+  const g = $('gantt');
+  const sl = g.scrollLeft, st = g.scrollTop;
+  g.innerHTML = `<div class="inner" style="width:${LABEL_W + W}px">
+    <div class="ghead" style="height:${hdr.h}px"><div class="corner" style="width:${LABEL_W}px">Ploeg</div><div class="schaal" style="width:${W}px;height:${hdr.h}px">${hdr.html}</div></div>
+    <div class="gbody"><div class="labels" style="width:${LABEL_W}px">${lab}</div><div class="tracks" id="tracks" style="width:${W}px;height:${L.H}px;${raster}">${tr}</div></div>
+  </div>`;
+  g.style.zoom = V.print ? V.printZoom : '';
+  g.scrollLeft = sl; g.scrollTop = st;
+  toonBewaarstatus();
+}
+
+function scrollNaar(n){
+  const g = $('gantt');
+  g.scrollLeft = Math.max(0, (n - G.t0) * G.dw - (g.clientWidth - LABEL_W) / 3);
+}
+
+/* ================= Modals ================= */
+function modal(titel, body, knoppen, na){
+  sluitModal();
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'overlay';
+  ov.innerHTML = `<form class="modal" autocomplete="off"><h2>${titel}</h2><div class="mb">${body}</div><div class="mf"></div></form>`;
+  const form = ov.querySelector('form'), mf = ov.querySelector('.mf');
+  knoppen.forEach(k => {
+    if (k === '|'){ const s = document.createElement('span'); s.className = 'spacer'; mf.appendChild(s); return; }
+    const b = document.createElement('button'); b.type = k.submit ? 'submit' : 'button';
+    b.className = 'btn ' + (k.cls || ''); b.textContent = k.label;
+    if (!k.submit) b.onclick = () => { if (k.fn(form) !== false) sluitModal(); };
+    mf.appendChild(b);
+  });
+  const sub = knoppen.find(k => k.submit);
+  form.onsubmit = e => { e.preventDefault(); if (sub && sub.fn(form) !== false) sluitModal(); };
+  ov.addEventListener('pointerdown', e => { if (e.target === ov) sluitModal(); });
+  document.body.appendChild(ov);
+  if (na) na(form);
+  const f = form.querySelector('input:not([type=checkbox]):not([type=radio]),select,textarea'); if (f) f.focus();
+  return form;
+}
+function sluitModal(){ const o = $('overlay'); if (o) o.remove(); }
+
+function openTaak(id, preset){
+  const bestaand = id ? S.taken.find(t => t.id === id) : null;
+  const k = bestaand || Object.assign({id:uid('t'), naam:'', status:'gepland', notitie:'', voorgangers:[]}, preset);
+  if (!k.ploegId) k.ploegId = S.ploegen[0]?.id;
+  if (!k.start){ const s = Math.max(vandaagN(), d2n(S.werf.start)); k.start = n2d(s); k.einde = n2d(s + 4); }
+  let ploegOpts = '';
+  for (const t of TECH){
+    ploegOpts += `<optgroup label="${t.id} – ${esc(t.naam)}">`;
+    S.ploegen.filter(p => p.tech === t.id).sort((a,b) => a.nr - b.nr)
+      .forEach(p => ploegOpts += `<option value="${p.id}"${p.id === k.ploegId ? ' selected' : ''}>${esc(ploegLabel(p))}</option>`);
+    ploegOpts += '</optgroup>';
+  }
+  let vg = '';
+  for (const t of TECH){
+    const lijst = S.taken.filter(o => o.id !== k.id && ploegById(o.ploegId)?.tech === t.id)
+      .sort((a,b) => ploegById(a.ploegId).nr - ploegById(b.ploegId).nr || d2n(a.start) - d2n(b.start));
+    if (!lijst.length) continue;
+    vg += `<div class="grp">${t.id}</div>`;
+    lijst.forEach(o => vg += `<label><input type="checkbox" name="vg" value="${o.id}"${k.voorgangers.includes(o.id) ? ' checked' : ''}> ${esc(ploegCode(ploegById(o.ploegId)))} – ${esc(o.naam || 'Taak')} <span style="color:var(--grijs-4)">(${nl(o.start)} – ${nl(o.einde)})</span></label>`);
+  }
+  const body = `
+    <div class="f vol"><label>Taak</label><input name="naam" list="taaksugg" value="${esc(k.naam)}" placeholder="bv. Montage kanalen" required>
+      <datalist id="taaksugg">${TAAK_SUGGESTIES.map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
+    <div class="f vol"><label>Ploeg</label><select name="ploeg">${ploegOpts}</select></div>
+    <div class="f"><label>Start</label><input type="date" name="start" value="${k.start}" required></div>
+    <div class="f"><label>Einde</label><input type="date" name="einde" value="${k.einde}" required></div>
+    <div class="vol info" id="duurInfo"></div>
+    <div class="f vol"><label>Status</label><div class="statuskeuze">${Object.entries(STATUS).map(([v,l]) => `<label><input type="radio" name="status" value="${v}"${k.status === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
+    <div class="f vol"><label>Voorgangers (afhankelijkheden) – deze taak start na…</label><div class="vglijst">${vg || '<div class="grp">Nog geen andere taken</div>'}</div></div>
+    <div class="f vol"><label>Notitie</label><textarea name="notitie" placeholder="Locatie, materiaal, aandachtspunten…">${esc(k.notitie)}</textarea></div>
+    <div class="vol fout" id="taakFout"></div>`;
+  modal(bestaand ? 'Taak bewerken' : 'Nieuwe taak', body, [
+    ...(bestaand ? [{label:'Verwijderen', cls:'gevaar', fn:() => {
+      wijzig(() => { S.taken = S.taken.filter(t => t.id !== k.id); S.taken.forEach(t => t.voorgangers = t.voorgangers.filter(v => v !== k.id)); });
+    }}] : []),
+    ...(bestaand ? [{label:'Dupliceren', fn:f => {
+      const s = d2n(k.einde) + 1, duur = d2n(k.einde) - d2n(k.start);
+      sluitModal(); openTaak(null, {ploegId:k.ploegId, naam:k.naam, start:n2d(s), einde:n2d(s + duur), notitie:k.notitie}); return false;
+    }}] : []),
+    '|',
+    {label:'Annuleren', fn:() => {}},
+    {label:'Opslaan', cls:'prim', submit:true, fn:f => {
+      const s = f.start.value, e = f.einde.value;
+      if (!s || !e){ $('taakFout').textContent = 'Vul een start- en einddatum in.'; return false; }
+      if (d2n(e) < d2n(s)){ $('taakFout').textContent = 'De einddatum ligt vóór de startdatum.'; return false; }
+      const obj = {naam:f.naam.value.trim() || 'Taak', ploegId:f.ploeg.value, start:s, einde:e,
+        status:f.querySelector('input[name=status]:checked')?.value || 'gepland', notitie:f.notitie.value.trim(),
+        voorgangers:[...f.querySelectorAll('input[name=vg]:checked')].map(c => c.value)};
+      wijzig(() => {
+        const doel = S.taken.find(t => t.id === k.id);
+        if (doel) Object.assign(doel, obj); else S.taken.push(Object.assign({id:k.id}, obj));
+      });
+    }}
+  ], f => {
+    const upd = () => {
+      const s = f.start.value, e = f.einde.value;
+      $('duurInfo').innerHTML = (s && e && d2n(e) >= d2n(s)) ? `Duur: <b>${duurTekst(d2n(s), d2n(e))}</b>` : '';
+      const conf = [...f.querySelectorAll('input[name=vg]:checked')].map(c => S.taken.find(t => t.id === c.value)).filter(v => v && s && d2n(s) <= d2n(v.einde));
+      $('taakFout').textContent = conf.length ? `Let op: start vóór het einde van voorganger ${conf.map(v => ploegCode(ploegById(v.ploegId)) + ' – ' + v.naam + ' (' + nl(v.einde) + ')').join(', ')}.` : '';
+    };
+    f.addEventListener('input', upd); f.addEventListener('change', upd); upd();
+  });
+}
+
+function openMijlpaal(id, preset){
+  const bestaand = id ? S.mijlpalen.find(m => m.id === id) : null;
+  const m = bestaand || Object.assign({id:uid('m'), naam:'', datum:n2d(Math.max(vandaagN(), d2n(S.werf.start))), notitie:''}, preset);
+  modal(bestaand ? 'Mijlpaal bewerken' : 'Nieuwe mijlpaal', `
+    <div class="f vol"><label>Mijlpaal</label><input name="naam" value="${esc(m.naam)}" placeholder="bv. Winddicht, Voorlopige oplevering" required></div>
+    <div class="f"><label>Datum</label><input type="date" name="datum" value="${m.datum}" required></div><div></div>
+    <div class="f vol"><label>Notitie</label><textarea name="notitie">${esc(m.notitie)}</textarea></div>`, [
+    ...(bestaand ? [{label:'Verwijderen', cls:'gevaar', fn:() => wijzig(() => S.mijlpalen = S.mijlpalen.filter(x => x.id !== m.id))}] : []),
+    '|', {label:'Annuleren', fn:() => {}},
+    {label:'Opslaan', cls:'prim', submit:true, fn:f => {
+      if (!f.datum.value) return false;
+      const obj = {naam:f.naam.value.trim() || 'Mijlpaal', datum:f.datum.value, notitie:f.notitie.value.trim()};
+      wijzig(() => { const d = S.mijlpalen.find(x => x.id === m.id); if (d) Object.assign(d, obj); else S.mijlpalen.push(Object.assign({id:m.id}, obj)); });
+    }}
+  ]);
+}
+
+function openPloeg(id){
+  const p = ploegById(id); if (!p) return;
+  const n = S.taken.filter(t => t.ploegId === id).length;
+  modal(`Ploeg ${ploegCode(p)} bewerken`, `
+    <div class="f vol"><label>Naam (optioneel) – bv. ploegleider of onderaannemer</label><input name="naam" value="${esc(p.naam)}" placeholder="bv. Ploeg Jan / Firma X"></div>
+    <div class="vol info">Techniek: <b>${esc(techById(p.tech).naam)}</b> · ${n} ta${n === 1 ? 'ak' : 'ken'} gepland</div>`, [
+    {label:'Ploeg verwijderen', cls:'gevaar', fn:() => {
+      if (n && !confirm(`Ploeg ${ploegCode(p)} heeft ${n} ta${n === 1 ? 'ak' : 'ken'}. Ploeg én taken verwijderen?`)) return false;
+      wijzig(() => {
+        const weg = new Set(S.taken.filter(t => t.ploegId === id).map(t => t.id));
+        S.taken = S.taken.filter(t => !weg.has(t.id));
+        S.taken.forEach(t => t.voorgangers = t.voorgangers.filter(v => !weg.has(v)));
+        S.ploegen = S.ploegen.filter(x => x.id !== id);
+      });
+    }},
+    '|', {label:'Annuleren', fn:() => {}},
+    {label:'Opslaan', cls:'prim', submit:true, fn:f => wijzig(() => { ploegById(id).naam = f.naam.value.trim(); })}
+  ]);
+}
+
+function nieuwePloeg(tech){
+  wijzig(() => {
+    const nr = Math.max(0, ...S.ploegen.filter(p => p.tech === tech).map(p => p.nr)) + 1;
+    S.ploegen.push({id:uid(tech + '-'), tech, nr, naam:''});
+    S.ingeklapt[tech] = false;
+  });
+  meld(`Ploeg toegevoegd aan ${tech}`);
+}
+
+function openVerlof(){
+  let lijst = S.verlof.map(v => Object.assign({}, v));
+  const teken = f => {
+    const c = f.querySelector('#vlijst');
+    c.innerHTML = `<div class="vrij hd"><span>Omschrijving</span><span>Van</span><span>Tot en met</span><span></span></div>` +
+      (lijst.length ? lijst.map((v, i) => `<div class="vrij" data-i="${i}">
+        <input data-k="naam" value="${esc(v.naam)}" placeholder="bv. Bouwverlof zomer">
+        <input type="date" data-k="start" value="${v.start}"><input type="date" data-k="einde" value="${v.einde}">
+        <button type="button" class="ic" data-del="${i}" title="Verwijderen">✕</button></div>`).join('')
+        : '<div class="info" style="padding:6px 0">Nog geen verlofperiodes.</div>');
+  };
+  const form = modal('Verlof &amp; feestdagen', `
+    <div class="vol info">Deze periodes worden in de planning uitgegrijsd en tellen niet mee als werkdag. Weekends worden altijd uitgegrijsd.</div>
+    <div class="vol" id="vlijst"></div>
+    <div class="vol" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn" id="vAdd">+ Periode toevoegen</button>
+      <button type="button" class="btn" id="vFeest">Belgische feestdagen toevoegen (werfperiode)</button>
+    </div>`, [
+    '|', {label:'Annuleren', fn:() => {}},
+    {label:'Opslaan', cls:'prim', submit:true, fn:() => {
+      const ok = lijst.filter(v => v.start).map(v => {
+        if (!v.einde || d2n(v.einde) < d2n(v.start)) v.einde = v.start;
+        return Object.assign(v, {naam:v.naam.trim() || 'Verlof'});
+      }).sort((a, b) => d2n(a.start) - d2n(b.start));
+      wijzig(() => S.verlof = ok);
+    }}
+  ], f => teken(f));
+  form.querySelector('#vlijst').addEventListener('input', e => {
+    const r = e.target.closest('.vrij'); if (r && e.target.dataset.k) lijst[r.dataset.i][e.target.dataset.k] = e.target.value;
+  });
+  form.querySelector('#vlijst').addEventListener('click', e => {
+    if (e.target.dataset.del !== undefined){ lijst.splice(+e.target.dataset.del, 1); teken(form); }
+  });
+  form.querySelector('#vAdd').onclick = () => { const s = n2d(Math.max(vandaagN(), d2n(S.werf.start))); lijst.push({id:uid('v'), naam:'', start:s, einde:s}); teken(form); };
+  form.querySelector('#vFeest').onclick = () => {
+    const {ws, we} = bereik(); let n = 0;
+    for (let y = new Date(ws * DAY).getUTCFullYear(); y <= new Date(we * DAY).getUTCFullYear(); y++){
+      for (const [naam, d] of feestdagen(y)){
+        const dn = d2n(d);
+        if (dn < ws || dn > we || lijst.some(v => v.start === d && v.einde === d)) continue;
+        lijst.push({id:uid('v'), naam, start:d, einde:d}); n++;
+      }
+    }
+    lijst.sort((a, b) => (a.start || '').localeCompare(b.start || '')); teken(form);
+    meld(n ? `${n} feestdag${n === 1 ? '' : 'en'} toegevoegd` : 'Geen nieuwe feestdagen in de werfperiode');
+  };
+}
+
+/* ================= Slepen & muis ================= */
+let drag = null, laatsteKlik = {t:0, x:0, y:0};
+const tip = $('tip');
+function dagOp(clientX){ const r = $('tracks').getBoundingClientRect(); return Math.floor((clientX - r.left) / G.dw / (V.print ? V.printZoom : 1)) + G.t0; }
+function rijOp(clientY){
+  const r = $('tracks').getBoundingClientRect(), y = clientY - r.top;
+  return G.rows.find(row => y >= row.y && y < row.y + row.h);
+}
+function toonTip(html, e){
+  tip.innerHTML = html; tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + 'px';
+  tip.style.top = (e.clientY + 18 + h > innerHeight ? e.clientY - h - 12 : e.clientY + 18) + 'px';
+}
+const verbergTip = () => tip.style.display = 'none';
+
+function taakTip(k){
+  const p = ploegById(k.ploegId), s = d2n(k.start), e = d2n(k.einde);
+  const vg = k.voorgangers.map(id => S.taken.find(t => t.id === id)).filter(Boolean);
+  return `<b>${esc(k.naam)}</b> · ${esc(ploegLabel(p))}<br>${nl(k.start)} – ${nl(k.einde)}<br><span class="k">${duurTekst(s, e)} · ${STATUS[k.status]}</span>` +
+    (vg.length ? `<br><span class="k">Na: ${vg.map(v => esc(ploegCode(ploegById(v.ploegId)) + ' ' + v.naam)).join(', ')}</span>` : '') +
+    (k.notitie ? `<br>${esc(k.notitie).replace(/\n/g, '<br>')}` : '');
+}
+
+$('gantt').addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !$('tracks') || !$('tracks').contains(e.target)) return;
+  const bar = e.target.closest('.bar'), ms = e.target.closest('.ms'), row = e.target.closest('.row');
+  if (bar){
+    const k = S.taken.find(t => t.id === bar.dataset.id);
+    const mode = e.target.classList.contains('hl') ? 'l' : e.target.classList.contains('hr') ? 'r' : 'm';
+    drag = {kind:'taak', k, el:bar, mode, x0:e.clientX, y0:e.clientY, s:d2n(k.start), e:d2n(k.einde), ploegId:k.ploegId, top0:parseFloat(bar.style.top), ns:d2n(k.start), ne:d2n(k.einde), moved:false};
+  } else if (ms){
+    const m = S.mijlpalen.find(x => x.id === ms.dataset.id);
+    drag = {kind:'ms', m, el:ms, x0:e.clientX, y0:e.clientY, d:d2n(m.datum), nd:d2n(m.datum), left0:parseFloat(ms.style.left), moved:false};
+  } else if (row){
+    const r = G.rows[+row.dataset.i];
+    if (r.type !== 'ploeg') return;
+    const d = dagOp(e.clientX);
+    drag = {kind:'nieuw', r, x0:e.clientX, y0:e.clientY, d0:d, d1:d, moved:false, el:null};
+  } else return;
+  e.preventDefault(); verbergTip();
+});
+
+window.addEventListener('pointermove', e => {
+  if (!drag){
+    const bar = e.target.closest && e.target.closest('#tracks .bar');
+    const ms = e.target.closest && e.target.closest('#tracks .ms');
+    if (bar){ const k = S.taken.find(t => t.id === bar.dataset.id); if (k) return toonTip(taakTip(k), e); }
+    if (ms){ const m = S.mijlpalen.find(x => x.id === ms.dataset.id); if (m) return toonTip(`<b>${esc(m.naam)}</b><br>${nl(m.datum)}${m.notitie ? '<br>' + esc(m.notitie) : ''}`, e); }
+    return verbergTip();
+  }
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.moved && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+  drag.moved = true;
+  const dw = G.dw, dd = Math.round(dx / dw);
+  if (drag.kind === 'taak'){
+    drag.el.classList.add('sleept');
+    let s = drag.s, en = drag.e;
+    if (drag.mode === 'm'){
+      s += dd; en += dd;
+      const r = rijOp(e.clientY);
+      if (r && r.type === 'ploeg'){ drag.ploegId = r.ploeg.id; drag.el.style.top = (r.ploeg.id === drag.k.ploegId ? drag.top0 : r.y + 6) + 'px'; drag.el.style.setProperty('--c', r.tech.kleur); drag.el.style.setProperty('--tc', r.tech.tekst); }
+    } else if (drag.mode === 'l') s = Math.min(drag.s + dd, drag.e);
+    else en = Math.max(drag.e + dd, drag.s);
+    drag.ns = s; drag.ne = en;
+    drag.el.style.left = (s - G.t0) * dw + 'px'; drag.el.style.width = (en - s + 1) * dw + 'px';
+    toonTip(`<b>${esc(drag.k.naam)}</b> → ${esc(ploegCode(ploegById(drag.ploegId)))}<br>${nlN(s)} – ${nlN(en)}<br><span class="k">${duurTekst(s, en)}</span>`, e);
+  } else if (drag.kind === 'ms'){
+    drag.el.classList.add('sleept');
+    drag.nd = drag.d + dd; drag.el.style.left = drag.left0 + dd * dw + 'px';
+    toonTip(`<b>${esc(drag.m.naam)}</b><br>${nlN(drag.nd)}`, e);
+  } else if (drag.kind === 'nieuw'){
+    drag.d1 = dagOp(e.clientX);
+    const s = Math.min(drag.d0, drag.d1), en = Math.max(drag.d0, drag.d1);
+    if (!drag.el){ drag.el = document.createElement('div'); drag.el.className = 'ghost'; $('tracks').appendChild(drag.el); }
+    Object.assign(drag.el.style, {left:(s - G.t0) * dw + 'px', width:(en - s + 1) * dw + 'px', top:drag.r.y + 6 + 'px'});
+    toonTip(`Nieuwe taak voor ${esc(ploegCode(drag.r.ploeg))}<br>${nlN(s)} – ${nlN(en)}<br><span class="k">${duurTekst(s, en)}</span>`, e);
+  }
+});
+
+window.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag; drag = null; verbergTip();
+  if (d.kind === 'taak'){
+    if (!d.moved) return openTaak(d.k.id);
+    if (d.ns === d.s && d.ne === d.e && d.ploegId === d.k.ploegId) return render();
+    wijzig(() => { const k = S.taken.find(t => t.id === d.k.id); k.start = n2d(d.ns); k.einde = n2d(d.ne); k.ploegId = d.ploegId; });
+  } else if (d.kind === 'ms'){
+    if (!d.moved) return openMijlpaal(d.m.id);
+    if (d.nd === d.d) return render();
+    wijzig(() => { S.mijlpalen.find(x => x.id === d.m.id).datum = n2d(d.nd); });
+  } else if (d.kind === 'nieuw'){
+    if (d.el) d.el.remove();
+    const nu = Date.now();
+    if (!d.moved){
+      // eigen dubbelklik-detectie
+      if (nu - laatsteKlik.t < 400 && Math.abs(e.clientX - laatsteKlik.x) < 6 && Math.abs(e.clientY - laatsteKlik.y) < 6){
+        laatsteKlik.t = 0;
+        return openTaak(null, {ploegId:d.r.ploeg.id, start:n2d(d.d0), einde:n2d(d.d0 + 4)});
+      }
+      laatsteKlik = {t:nu, x:e.clientX, y:e.clientY}; return;
+    }
+    const s = Math.min(d.d0, d.d1), en = Math.max(d.d0, d.d1);
+    openTaak(null, {ploegId:d.r.ploeg.id, start:n2d(s), einde:n2d(en)});
+  }
+});
+
+$('gantt').addEventListener('dblclick', e => {
+  const row = e.target.closest('#tracks .row'); if (!row) return;
+  const r = G.rows[+row.dataset.i];
+  if (r.type === 'mijl') openMijlpaal(null, {datum:n2d(dagOp(e.clientX))});
+});
+
+$('gantt').addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act;
+  if (act === 'toggle'){ if (e.target.closest('button')) return; wijzig(() => S.ingeklapt[a.dataset.tech] = !S.ingeklapt[a.dataset.tech]); }
+  else if (act === 'ploeg-nieuw'){ e.stopPropagation(); nieuwePloeg(a.dataset.tech); }
+  else if (act === 'ploeg-edit') openPloeg(a.dataset.id);
+  else if (act === 'taak-nieuw') openTaak(null, {ploegId:a.dataset.id});
+  else if (act === 'ms-nieuw') openMijlpaal(null);
+});
+
+/* ================= Werkbalk ================= */
+$('werfNaam').addEventListener('change', e => wijzig(() => S.werf.naam = e.target.value.trim()));
+['werfStart', 'werfEinde'].forEach(id => $(id).addEventListener('change', e => {
+  const v = e.target.value; if (!v) return render();
+  const s = id === 'werfStart' ? v : S.werf.start, en = id === 'werfEinde' ? v : S.werf.einde;
+  if (d2n(en) < d2n(s)){ meld('Einde werf moet na de start van de werf liggen'); return render(); }
+  wijzig(() => { S.werf.start = s; S.werf.einde = en; });
+}));
+$('zoom').addEventListener('click', e => {
+  const z = e.target.dataset.zoom; if (!z || z === V.zoom) return;
+  const g = $('gantt'), midden = G.t0 + (g.scrollLeft + (g.clientWidth - LABEL_W) / 2) / G.dw;
+  V.zoom = z; try { localStorage.setItem('eeg-werfplanning:zoom', z); } catch (er) {}
+  render();
+  g.scrollLeft = Math.max(0, (midden - G.t0) * G.dw - (g.clientWidth - LABEL_W) / 2);
+});
+$('btnVandaag').onclick = () => scrollNaar(vandaagN());
+$('btnTaak').onclick = () => openTaak(null, {});
+$('btnMijlpaal').onclick = () => openMijlpaal(null);
+$('btnVerlof').onclick = openVerlof;
+$('chkDeps').onchange = e => { V.deps = e.target.checked; render(); };
+$('btnUndo').onclick = undo;
+$('btnPrint').onclick = () => window.print();
+$('btnNieuw').onclick = () => {
+  if (!confirm('Nieuwe, lege planning starten? De huidige planning wordt vervangen (Ongedaan maken blijft mogelijk). Sla ze eerst op als bestand als je ze wil bewaren.')) return;
+  wijzig(() => S = legeData()); fileHandle = null; bestandNaam = null; toonBewaarstatus();
+  setTimeout(() => $('werfNaam').focus(), 50);
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') sluitModal();
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !$('overlay') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){ e.preventDefault(); undo(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); opslaan(false); }
+});
+
+/* ================= Bestanden ================= */
+const veiligeNaam = () => (S.werf.naam || 'werfplanning').replace(/[\\/:*?"<>|]+/g, '').trim().replace(/\s+/g, '_') || 'werfplanning';
+function download(inhoud, naam, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([inhoud], {type}));
+  a.download = naam; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+async function opslaan(alsNieuw){
+  const json = JSON.stringify(S, null, 2);
+  if (window.showSaveFilePicker){
+    try {
+      if (!fileHandle || alsNieuw) fileHandle = await showSaveFilePicker({suggestedName:veiligeNaam() + '.json', types:[{description:'Werfplanning (JSON)', accept:{'application/json':['.json']}}]});
+      const w = await fileHandle.createWritable(); await w.write(json); await w.close();
+      bestandNaam = fileHandle.name; bestandGewijzigd = false; toonBewaarstatus(); meld('Opgeslagen in ' + fileHandle.name);
+      return;
+    } catch (e) { if (e.name === 'AbortError') return; console.warn(e); }
+  }
+  download(json, veiligeNaam() + '.json', 'application/json');
+  bestandNaam = veiligeNaam() + '.json (gedownload)'; bestandGewijzigd = false; toonBewaarstatus(); meld('Planning gedownload als .json');
+}
+function inlezen(tekst, naam){
+  let d;
+  try {
+    if (/^\s*</.test(tekst)){ // HTML-kopie met ingebedde planning
+      const m = tekst.match(/<script type="application\/json" id="planning-data">([\s\S]*?)<\/script>/);
+      d = m ? JSON.parse(m[1]) : null;
+    } else d = JSON.parse(tekst);
+  } catch (e) { d = null; }
+  if (!d || !d.werf || !Array.isArray(d.ploegen)){ alert('Dit bestand bevat geen geldige werfplanning.'); return false; }
+  wijzig(() => S = normaliseer(d));
+  bestandNaam = naam; bestandGewijzigd = false; toonBewaarstatus();
+  meld('Planning geopend: ' + naam);
+  scrollNaar(Math.max(vandaagN(), d2n(S.werf.start)));
+  return true;
+}
+$('btnOpen').onclick = async () => {
+  if (window.showOpenFilePicker){
+    try {
+      const [h] = await showOpenFilePicker({types:[{description:'Werfplanning', accept:{'application/json':['.json'], 'text/html':['.html']}}]});
+      const f = await h.getFile();
+      if (inlezen(await f.text(), f.name)) fileHandle = f.name.endsWith('.json') ? h : null;
+      return;
+    } catch (e) { if (e.name === 'AbortError') return; console.warn(e); }
+  }
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,.html';
+  inp.onchange = async () => { const f = inp.files[0]; if (f){ fileHandle = null; inlezen(await f.text(), f.name); } };
+  inp.click();
+};
+$('btnSave').onclick = () => opslaan(false);
+$('btnSaveAs').onclick = () => opslaan(true);
+$('btnHtml').onclick = () => {
+  const data = JSON.stringify(S).replace(/</g, '\\u003c');
+  const open = '<scr' + 'ipt type="application/json" id="planning-data">', sluit = '</scr' + 'ipt>';
+  const html = TEMPLATE.replace(/<script type="application\/json" id="planning-data">[\s\S]*?<\/script>/, () => open + data + sluit);
+  download(html, veiligeNaam() + '.html', 'text/html');
+  meld('HTML-kopie met planning gedownload');
+};
+
+/* ================= Afdrukken ================= */
+window.addEventListener('beforeprint', () => { V.print = true; render(); });
+window.addEventListener('afterprint', () => { V.print = false; render(); });
+
+/* ================= Start ================= */
+render();
+toonBewaarstatus();
+scrollNaar(Math.min(Math.max(vandaagN(), d2n(S.werf.start)), d2n(S.werf.einde)) - 7);
+</script>
+</body>
+</html>
